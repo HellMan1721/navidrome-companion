@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navidrome Companion</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0f172a;
+      --soft: #162033;
+      --soft-2: #1e293b;
+      --accent: #1db954;
+      --accent-2: #7c3aed;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, rgba(29,185,84,0.12), transparent 26%), linear-gradient(180deg, #07111f 0%, #020617 100%);
+      color: var(--text);
+      font-family: Inter, Arial, sans-serif;
+    }
+
+    .app { min-height: 100vh; padding: 24px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #02130a; font-weight: 700;
+    }
+    .brand h1 { font-size: 20px; margin: 0; }
+    .brand small { color: var(--muted); }
+    .status-pill { border: 1px solid var(--border); padding: 8px 12px; border-radius: 999px; background: rgba(15,23,42,.75); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.1fr 1.7fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.35);
+    }
+
+    .hero {
+      display: flex; gap: 18px; align-items: center; justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .player-shell { display: grid; gap: 14px; }
+    .player-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn, .secondary-btn, .icon-btn {
+      border: none; border-radius: 12px; cursor: pointer; font-weight: 700;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), #49e06b); color: #03110b; padding: 10px 14px;
+    }
+    .secondary-btn {
+      background: #1f2937; color: var(--text); padding: 10px 14px;
+    }
+    .icon-btn {
+      width: 44px; height: 44px; background: #1f2937; color: var(--text); font-size: 18px;
+    }
+    .player-row {
+      display: grid; grid-template-columns: auto auto auto 1fr;
+      gap: 10px; align-items: center;
+    }
+    .player audio { width: 100%; }
+    .progress { height: 8px; background: #1f2937; border-radius: 999px; overflow: hidden; }
+    .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+    .muted { color: var(--muted); }
+    .grid { display: grid; gap: 12px; }
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .album-card, .playlist-card, .track-item {
+      background: linear-gradient(180deg, rgba(17,24,39,0.98), rgba(8,15,26,0.98));
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .album-card { cursor: pointer; }
+    .album-art {
+      width: 68px; height: 68px; border-radius: 16px; display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(29,185,84,0.35), rgba(124,58,237,0.45));
+      margin-bottom: 10px; font-weight: 700;
+    }
+    .track-item { cursor: pointer; display: grid; gap: 4px; }
+    .connect-modal {
+      position: fixed; inset: 0; display: grid; place-items: center; background: rgba(2,6,23,0.72);
+      z-index: 20; padding: 18px;
+    }
+    .connect-modal.hidden { display: none; }
+    .connect-panel { width: min(440px, 100%); }
+    .field { width: 100%; padding: 11px 12px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--border); background: #0b1220; color: var(--text); }
+    .dropzone { border: 2px dashed rgba(29,185,84,.8); padding: 26px; text-align: center; border-radius: 16px; margin-top: 10px; }
+    .dropzone.dragover { background: rgba(29,185,84,.12); }
+    .fab-stack { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 12px; z-index: 11; }
+    .fab {
+      width: 60px; height: 60px; border-radius: 50%; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #66f19d); color: #04110a; font-size: 26px; font-weight: 700;
+      box-shadow: 0 10px 25px rgba(29,185,84,.42);
+    }
+    .fab-menu {
+      position: absolute; right: 0; bottom: 72px; display: none; width: min(320px, 80vw);
+      background: rgba(8,15,26,.96); border: 1px solid var(--border); border-radius: 18px; padding: 14px;
+    }
+    .fab-menu.open { display: grid; gap: 12px; }
+    .hidden-panel { display: none; }
+    .upload-monitor { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div id="connectModal" class="connect-modal">
+    <div class="panel connect-panel">
+      <div class="brand" style="margin-bottom:10px;">
+        <div class="brand-badge">N</div>
+        <div>
+          <h1 style="margin:0;">Подключение к Navidrome</h1>
+          <small>Введите данные сервера и войдите в клиент</small>
+        </div>
+      </div>
+      <input id="navidromeUrl" class="field" type="text" placeholder="http://your-navidrome-host:4533" />
+      <input id="username" class="field" type="text" placeholder="username" />
+      <input id="password" class="field" type="password" placeholder="password" />
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button id="loginBtn" class="btn">Войти</button>
+        <button id="statusBtn" class="secondary-btn">Проверить</button>
+      </div>
+      <div id="tokenBox" class="muted" style="margin-top:10px;"></div>
+      <pre id="statusBox" class="muted"></pre>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">N</div>
+        <div>
+          <h1>Navidrome Companion</h1>
+          <small>Серверный клиент для вашей библиотеки</small>
+        </div>
+      </div>
+      <div class="status-pill" id="connectionState">Ожидание подключения</div>
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="hero">
+          <div>
+            <div class="pill">Сейчас играет</div>
+            <h2 id="nowPlaying" style="margin:10px 0 4px;">Выберите трек</h2>
+            <div class="muted">Управление и прогресс синхронизированы с Navidrome</div>
+          </div>
+        </div>
+
+        <div class="player-shell">
+          <div class="player-top">
+            <button id="prevBtn" class="secondary-btn">⏮</button>
+            <button id="playBtn" class="btn">▶</button>
+            <button id="nextBtn" class="secondary-btn">⏭</button>
+          </div>
+          <div class="player-progress-wrap">
+            <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="time-text" id="timeText">0:00 / 0:00</div>
+          </div>
+          <audio id="audioPlayer"></audio>
+        </div>
+
+        <div class="album-detail" id="albumDetailPanel">
+          <div class="muted">Выберите альбом, чтобы открыть список треков.</div>
+        </div>
+
+        <div class="upload-monitor hidden-panel" id="uploadMonitorPanel">
+          <h3>Активные загрузки</h3>
+          <div id="uploadList" class="grid"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+          <div>
+            <div class="pill">Библиотека</div>
+            <h2 style="margin:8px 0 0;">Разделы</h2>
+          </div>
+          <button id="toggleUploadsBtn" class="secondary-btn">Показать загрузки</button>
+        </div>
+        <div id="librarySections" class="library-sections"></div>
+
+        <div style="margin-top: 18px;">
+          <h3>Плейлисты</h3>
+          <div id="playlistList" class="grid"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="fab-stack">
+    <div id="fabMenu" class="fab-menu">
+      <div id="dropzone" class="dropzone">Перетащите файлы сюда<br><small class="muted">.mp3, .flac, .wav, .ogg</small></div>
+      <input id="fileInput" type="file" hidden />
+      <button id="uploadBtn" class="secondary-btn" style="width:100%;">Загрузить файл</button>
+      <div class="grid">
+        <input id="youtubeUrl" class="field" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+        <button id="youtubeBtn" class="btn" style="width:100%;">Добавить как трек</button>
+      </div>
+      <div id="uploadStatus" class="muted"></div>
+      <div id="youtubeStatus" class="muted"></div>
+    </div>
+    <button id="fabBtn" class="fab" aria-label="Add">＋</button>
+  </div>
+
+  <script>
+    let token = '';
+    let library = [];
+    let currentQueue = [];
+    let currentIndex = 0;
+    const apiBase = window.location.origin;
+    const audio = document.getElementById('audioPlayer');
+    const librarySections = document.getElementById('librarySections');
+    const playlistList = document.getElementById('playlistList');
+    const uploadList = document.getElementById('uploadList');
+    const connectModal = document.getElementById('connectModal');
+    const connectionState = document.getElementById('connectionState');
+    const fabMenu = document.getElementById('fabMenu');
+    const uploadMonitorPanel = document.getElementById('uploadMonitorPanel');
+    const albumDetailPanel = document.getElementById('albumDetailPanel');
+    const progressBar = document.getElementById('progressBar');
+    const timeText = document.getElementById('timeText');
+
+    const sectionLabels = {
+      newest: 'Последние добавленные',
+      recent: 'Последние проигранные',
+      frequent: 'Часто прослушиваемые',
+      byArtist: 'По исполнителю'
+    };
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return '0:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60).toString().padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function updateProgressUI() {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+        progressBar.style.width = '0%';
+        timeText.textContent = '0:00 / 0:00';
+        return;
+      }
+      const current = audio.currentTime || 0;
+      const percent = (current / audio.duration) * 100;
+      progressBar.style.width = `${percent}%`;
+      timeText.textContent = `${formatTime(current)} / ${formatTime(audio.duration)}`;
+    }
+
+    function renderLibrarySections() {
+      const sections = window.currentCatalog || {};
+      librarySections.innerHTML = '';
+
+      Object.entries(sections).forEach(([key, albums]) => {
+        const section = document.createElement('div');
+        section.className = 'section-card';
+        section.innerHTML = `<div class="pill">${sectionLabels[key] || key}</div>`;
+        const list = document.createElement('div');
+        list.className = 'section-list';
+
+        albums.forEach((album) => {
+          const card = document.createElement('div');
+          card.className = 'album-card';
+          const coverSrc = album.coverArt ? `${apiBase}/api/cover/${encodeURIComponent(album.coverArt)}` : '';
+          card.innerHTML = `
+            <img class="album-art" src="${coverSrc}" alt="${album.name}" onerror="this.style.display='none';" />
+            <div><strong>${album.name}</strong></div>
+            <div class="muted">${album.artist || 'Unknown artist'}</div>
+            <div class="muted">${album.songCount || 0} треков</div>
+          `;
+          card.addEventListener('click', () => openAlbum(album.id));
+          list.appendChild(card);
+        });
+
+        section.appendChild(list);
+        librarySections.appendChild(section);
+      });
+    }
+
+    function renderPlaylists() {
+      const playlists = window.currentPlaylistData || [];
+      playlistList.innerHTML = '';
+      playlists.forEach((playlist) => {
+        const item = document.createElement('div');
+        item.className = 'playlist-card';
+        item.innerHTML = `<strong>${playlist.name}</strong><div class="muted">${playlist.songCount || 0} треков</div>`;
+        item.addEventListener('click', () => {
+          connectionState.textContent = `Плейлист: ${playlist.name}`;
+        });
+        playlistList.appendChild(item);
+      });
+    }
+
+    async function login() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch(`${apiBase}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('tokenBox').innerText = 'Ошибка логина';
+        return;
+      }
+      token = data.access_token;
+      connectionState.textContent = `Подключено как ${username}`;
+      document.getElementById('tokenBox').innerText = `JWT: ${token.slice(0, 24)}...`;
+      connectModal.classList.add('hidden');
+      await loadLibrary();
+    }
+
+    async function checkStatus() {
+      const res = await fetch(`${apiBase}/api/navidrome-status`);
+      const data = await res.json();
+      document.getElementById('statusBox').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function loadLibrary() {
+      const res = await fetch(`${apiBase}/api/library`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      library = data.tracks || [];
+      currentQueue = library;
+      window.currentCatalog = data.sections || {};
+      window.currentPlaylistData = data.playlists || [];
+      renderLibrarySections();
+      renderPlaylists();
+    }
+
+    async function openAlbum(albumId) {
+      const res = await fetch(`${apiBase}/api/album/${albumId}`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      const album = data.album || {};
+      const tracks = data.tracks || [];
+      currentQueue = tracks;
+      currentIndex = 0;
+
+      albumDetailPanel.innerHTML = `
+        <div style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;">
+          <img class="album-art" src="${apiBase}/api/cover/${encodeURIComponent(album.coverArt || '')}" alt="${album.name}" style="max-width:120px;" onerror="this.style.display='none';" />
+          <div>
+            <strong>${album.name || 'Album'}</strong><br />
+            <span class="muted">${album.artist || 'Unknown artist'}</span><br />
+            <span class="muted">${tracks.length} треков</span>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:12px;">
+          ${tracks.map((track, index) => `
+            <div class="track-row" data-track-index="${index}">
+              <strong>${index + 1}. ${track.title}</strong>
+              <div class="muted">${track.artist || track.album || track.filename}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      albumDetailPanel.querySelectorAll('.track-row').forEach((row) => {
+        row.addEventListener('click', () => playTrack(Number(row.dataset.trackIndex)));
+      });
+    }
+
+    function playTrack(index) {
+      currentIndex = index;
+      const queue = currentQueue.length ? currentQueue : library;
+      const track = queue[index];
+      if (!track) return;
+      audio.src = `${apiBase}${track.src}`;
+      document.getElementById('nowPlaying').innerText = `${track.title} • ${track.artist || track.album || track.filename}`;
+      audio.load();
+      audio.play().catch(() => {});
+    }
+
+    function togglePlayback() {
+      if (!audio.src) return;
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    }
+
+    async function uploadFile(file) {
+      if (!token) { alert('Сначала авторизуйтесь'); return; }
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${apiBase}/api/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData });
+      const data = await res.json();
+      document.getElementById('uploadStatus').innerText = JSON.stringify(data, null, 2);
+      uploadMonitorPanel.classList.remove('hidden-panel');
+      await loadLibrary();
+    }
+
+    async function startYoutubeDownload() {
+      if (!token) { alert('Сначала авторизуйтесь'); return; }
+      const url = document.getElementById('youtubeUrl').value;
+      const res = await fetch(`${apiBase}/api/download-youtube?url=${encodeURIComponent(url)}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      document.getElementById('youtubeStatus').innerText = JSON.stringify(data, null, 2);
+      uploadMonitorPanel.classList.remove('hidden-panel');
+      pollTask(data.task_id);
+    }
+
+    function pollTask(taskId) {
+      const item = document.createElement('div');
+      item.className = 'track-item';
+      item.innerHTML = `<strong>${taskId}</strong><div class="progress"><div class="progress-bar" id="bar-${taskId}"></div></div><span id="state-${taskId}">queued</span>`;
+      uploadList.appendChild(item);
+      const timer = setInterval(async () => {
+        const res = await fetch(`${apiBase}/api/download-status/${taskId}`, { headers: { Authorization: `Bearer ${token}` } });
+        const data = await res.json();
+        document.getElementById(`bar-${taskId}`).style.width = `${data.progress}%`;
+        document.getElementById(`state-${taskId}`).innerText = data.status;
+        if (data.status === 'completed' || data.status === 'failed') {
+          clearInterval(timer);
+          await loadLibrary();
+        }
+      }, 2000);
+    }
+
+    audio.addEventListener('timeupdate', updateProgressUI);
+    audio.addEventListener('loadedmetadata', updateProgressUI);
+    audio.addEventListener('play', () => {
+      document.getElementById('playBtn').textContent = '❚❚';
+    });
+    audio.addEventListener('pause', () => {
+      document.getElementById('playBtn').textContent = '▶';
+    });
+    audio.addEventListener('ended', () => {
+      if (currentQueue.length) {
+        playTrack(Math.min(currentQueue.length - 1, currentIndex + 1));
+      }
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', login);
+    document.getElementById('statusBtn').addEventListener('click', checkStatus);
+    document.getElementById('uploadBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+    document.getElementById('fileInput').addEventListener('change', (e) => uploadFile(e.target.files[0]));
+    document.getElementById('youtubeBtn').addEventListener('click', startYoutubeDownload);
+    document.getElementById('playBtn').addEventListener('click', togglePlayback);
+    document.getElementById('prevBtn').addEventListener('click', () => playTrack(Math.max(0, currentIndex - 1)));
+    document.getElementById('nextBtn').addEventListener('click', () => playTrack(Math.min(currentQueue.length - 1, currentIndex + 1)));
+
+    const dropzone = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+    }));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (file) uploadFile(file);
+    });
+
+    document.getElementById('fabBtn').addEventListener('click', () => {
+      fabMenu.classList.toggle('open');
+    });
+
+    document.getElementById('toggleUploadsBtn').addEventListener('click', () => {
+      uploadMonitorPanel.classList.toggle('hidden-panel');
+    });
+  </script>
+</body>
+</html>
